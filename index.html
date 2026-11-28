@@ -5,61 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escáner de entradas</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#171717;padding:18px}
-main{max-width:520px;margin:0 auto}
-h1{text-align:center;font-size:26px;margin:12px 0 6px}
-.sub{text-align:center;color:#666;margin:0 0 18px}
-.card{background:white;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #0001}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#f5f5f5;border-radius:12px;padding:14px;text-align:center}
-.num{font-size:28px;font-weight:bold}
-button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:bold;cursor:pointer;width:100%;background:#171717;color:white;margin-top:8px}
-input{width:100%;padding:14px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin:8px 0}
+main{max-width:520px;margin:auto}
+h1{text-align:center;font-size:26px}
+.sub{text-align:center;color:#666}
+.card{background:white;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #0001}
+button{border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:bold;width:100%;background:#171717;color:white;margin-top:10px}
 #reader{width:100%;overflow:hidden}
-#result{padding:16px;border-radius:12px;text-align:center;font-weight:bold;font-size:20px;margin-top:12px;display:none}
+#result{padding:18px;border-radius:12px;text-align:center;font-size:19px;font-weight:bold;margin-top:14px;display:none;overflow-wrap:anywhere}
 .ok{background:#dcfce7;color:#166534}
 .bad{background:#fee2e2;color:#991b1b}
-.note{font-size:13px;color:#666;line-height:1.45}
+#code{font-size:23px;margin-top:12px}
 </style>
 </head>
-
 <body>
 <main>
-
 <h1>🎟️ Escáner de entradas</h1>
-<p class="sub">Sistema de validación · 100 entradas</p>
-
-<section class="card stats">
-  <div class="stat">
-    <div class="num" id="used">0</div>
-    <div>Utilizadas</div>
-  </div>
-  <div class="stat">
-    <div class="num" id="left">100</div>
-    <div>Disponibles</div>
-  </div>
-</section>
+<p class="sub">Sistema de lectura de códigos QR</p>
 
 <section class="card">
-  <div id="reader"></div>
-  <button id="start">📷 Abrir cámara y escanear</button>
-  <button id="stop" style="display:none;background:#555">Detener cámara</button>
-  <div id="result"></div>
+<div id="reader"></div>
+<button id="start">📷 Abrir cámara y escanear</button>
+<button id="stop" style="display:none;background:#555">Detener cámara</button>
+<div id="result">
+<div id="message"></div>
+<div id="code"></div>
+</div>
 </section>
-
-<section class="card">
-  <b>Validar manualmente</b>
-  <input id="manual" placeholder="Escribe o pega el código">
-  <button id="check">Validar código</button>
-  <p class="note">
-    Las entradas se registran en línea. Cuando una entrada se utiliza,
-    queda marcada para todos los celulares conectados.
-  </p>
-</section>
-
 </main>
 
 <script>
@@ -86,142 +60,40 @@ const validCodes = new Set([
 "EVT-096-0IP9X","EVT-097-9OL59","EVT-098-7CX21","EVT-099-M1V3M","EVT-100-6S7GB"
 ]);
 
-const FUNCTION_URL =
-"https://cwqyzgpckrtkjgconrzv.supabase.co/functions/v1/validar-entrada";
-
-let busy = false;
+const STORAGE_KEY = "entradas_utilizadas_local";
+let used = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
 let scanner = null;
 let running = false;
+let busy = false;
 
-function show(ok, msg) {
-  const el = document.getElementById("result");
-  el.style.display = "block";
-  el.className = ok ? "ok" : "bad";
-  el.textContent = msg;
+function show(message, code, success){
+  const result = document.getElementById("result");
+  result.style.display = "block";
+  result.className = success ? "ok" : "bad";
+  document.getElementById("message").textContent = message;
+  document.getElementById("code").textContent = code || "";
 }
 
-async function update() {
-  try {
-    const response = await fetch(FUNCTION_URL + "?stats=1");
-    const data = await response.json();
-
-    if (!response.ok) throw new Error(data.mensaje || "Error");
-
-    document.getElementById("used").textContent = data.used;
-    document.getElementById("left").textContent = data.left;
-  } catch (error) {
-    console.error("Error al actualizar contadores:", error);
-  }
-}
-
-async function validate(raw) {
-  if (busy) return;
-
+function validate(raw){
+  if(busy) return;
   busy = true;
 
-  try {
-    const code = (raw || "").trim();
+  const code = (raw || "").trim();
 
-    if (!validCodes.has(code)) {
-      show(false, "✕ ENTRADA NO VÁLIDA · Código inexistente");
-      return;
-    }
-
-    const match = code.match(/^EVT-(\d{3})-/);
-
-    if (!match) {
-      show(false, "✕ FORMATO DE CÓDIGO INCORRECTO");
-      return;
-    }
-
-    const ticket = "entrada-" + match[1];
-
-    const response = await fetch(
-      FUNCTION_URL + "?ticket=" + encodeURIComponent(ticket)
-    );
-
-    const data = await response.json();
-
-    if (!response.ok && response.status !== 400) {
-      throw new Error(data.mensaje || "Error de conexión");
-    }
-
-    if (data.ok) {
-      show(true, "✓ ENTRADA VÁLIDA · Acceso autorizado");
-    } else {
-      show(false, "✕ " + data.mensaje);
-    }
-
-    await update();
-
-  } catch (error) {
-    console.error(error);
-    show(false, "Error de conexión. Intenta nuevamente.");
-  } finally {
-    setTimeout(() => {
-      busy = false;
-    }, 1500);
+  if(!validCodes.has(code)){
+    show("✕ CÓDIGO NO VÁLIDO", code, false);
+  } else if(used.has(code)){
+    show("✕ ESTA ENTRADA YA FUE UTILIZADA", code, false);
+  } else {
+    used.add(code);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...used]));
+    show("✓ ENTRADA UTILIZADA · ACCESO REGISTRADO", code, true);
   }
+
+  setTimeout(()=>{
+    busy = false;
+    if(running && scanner) scanner.resume();
+  },1800);
 }
 
-document.getElementById("check").onclick = () => {
-  const input = document.getElementById("manual");
-  const code = input.value;
-  input.value = "";
-  validate(code);
-};
-
-document.getElementById("manual").addEventListener("keydown", event => {
-  if (event.key === "Enter") {
-    document.getElementById("check").click();
-  }
-});
-
-document.getElementById("start").onclick = async () => {
-  try {
-    if (!scanner) {
-      scanner = new Html5Qrcode("reader");
-    }
-
-    await scanner.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 240, height: 240 } },
-      async text => {
-        if (busy) return;
-
-        scanner.pause(true);
-        await validate(text);
-
-        setTimeout(() => {
-          if (running) scanner.resume();
-        }, 1700);
-      },
-      () => {}
-    );
-
-    running = true;
-    document.getElementById("start").style.display = "none";
-    document.getElementById("stop").style.display = "block";
-
-  } catch (error) {
-    console.error(error);
-    show(false, "No se pudo abrir la cámara. Permite el acceso a la cámara.");
-  }
-};
-
-document.getElementById("stop").onclick = async () => {
-  if (scanner && running) {
-    await scanner.stop();
-    running = false;
-  }
-
-  document.getElementById("start").style.display = "block";
-  document.getElementById("stop").style.display = "none";
-};
-
-update();
-setInterval(update, 5000);
-</script>
-
-</body>
-</html>
+document.getElement
