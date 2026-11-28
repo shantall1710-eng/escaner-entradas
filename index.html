@@ -1,50 +1,229 @@
+```html
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escáner de entradas</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
+
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#171717;padding:18px}
-main{max-width:520px;margin:0 auto} h1{text-align:center;font-size:26px;margin:12px 0 6px} .sub{text-align:center;color:#666;margin:0 0 18px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#171717;padding:18px}
+main{max-width:520px;margin:0 auto}
+h1{text-align:center;font-size:26px;margin:12px 0 6px}
+.sub{text-align:center;color:#666;margin:0 0 18px}
 .card{background:white;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #0001}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px} .stat{background:#f5f5f5;border-radius:12px;padding:14px;text-align:center} .num{font-size:28px;font-weight:bold}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f5f5f5;border-radius:12px;padding:14px;text-align:center}
+.num{font-size:28px;font-weight:bold}
 button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:bold;cursor:pointer;width:100%;background:#171717;color:white;margin-top:8px}
 input{width:100%;padding:14px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin:8px 0}
-#reader{width:100%;overflow:hidden} #result{padding:16px;border-radius:12px;text-align:center;font-weight:bold;font-size:20px;margin-top:12px;display:none}
-.ok{background:#dcfce7;color:#166534} .bad{background:#fee2e2;color:#991b1b} .note{font-size:13px;color:#666;line-height:1.45}
-</style></head>
-<body><main>
-<h1>🎟️ Escáner de entradas</h1><p class="sub">Sistema de validación · 100 entradas</p>
+#reader{width:100%;overflow:hidden}
+#result{padding:16px;border-radius:12px;text-align:center;font-weight:bold;font-size:20px;margin-top:12px;display:none}
+.ok{background:#dcfce7;color:#166534}
+.bad{background:#fee2e2;color:#991b1b}
+.note{font-size:13px;color:#666;line-height:1.45}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>🎟️ Escáner de entradas</h1>
+<p class="sub">Sistema de validación · 100 entradas</p>
+
 <section class="card stats">
-<div class="stat"><div class="num" id="used">0</div><div>Utilizadas</div></div>
-<div class="stat"><div class="num" id="left">100</div><div>Disponibles</div></div>
+  <div class="stat">
+    <div class="num" id="used">0</div>
+    <div>Utilizadas</div>
+  </div>
+  <div class="stat">
+    <div class="num" id="left">100</div>
+    <div>Disponibles</div>
+  </div>
 </section>
+
 <section class="card">
-<div id="reader"></div>
-<button id="start">📷 Abrir cámara y escanear</button>
-<button id="stop" style="display:none;background:#555">Detener cámara</button>
-<div id="result"></div>
+  <div id="reader"></div>
+  <button id="start">📷 Abrir cámara y escanear</button>
+  <button id="stop" style="display:none;background:#555">Detener cámara</button>
+  <div id="result"></div>
 </section>
+
 <section class="card">
-<b>Validar manualmente</b>
-<input id="manual" placeholder="Escribe o pega el código">
-<button id="check">Validar código</button>
-<p class="note">Los registros se guardan en este navegador y dispositivo. Para compartir el mismo estado entre varios celulares se necesita conectar una base de datos en línea.</p>
-</section></main>
+  <b>Validar manualmente</b>
+  <input id="manual" placeholder="Escribe o pega el código">
+  <button id="check">Validar código</button>
+  <p class="note">
+    Las entradas se registran en línea. Cuando una entrada se utiliza,
+    queda marcada para todos los celulares conectados.
+  </p>
+</section>
+
+</main>
+
 <script>
-const validCodes = new Set(["EVT-001-VHC9K", "EVT-002-60KSC", "EVT-003-RKH9P", "EVT-004-0M7KB", "EVT-005-LLTK8", "EVT-006-BW7V8", "EVT-007-RTIXL", "EVT-008-MQRZI", "EVT-009-2D17C", "EVT-010-6QOW3", "EVT-011-4ZMPI", "EVT-012-AJ8RF", "EVT-013-H6YEZ", "EVT-014-I7BO6", "EVT-015-B9BZR", "EVT-016-UAQG7", "EVT-017-R5A3G", "EVT-018-46W7N", "EVT-019-PDCIX", "EVT-020-PH749", "EVT-021-Q4H1D", "EVT-022-QGR5V", "EVT-023-YW3GT", "EVT-024-2J5GW", "EVT-025-BI64E", "EVT-026-A4SXX", "EVT-027-TWG2O", "EVT-028-GHY1E", "EVT-029-4KNV8", "EVT-030-0PVPH", "EVT-031-GPGJ2", "EVT-032-O3XVJ", "EVT-033-5QKO7", "EVT-034-4H0ZC", "EVT-035-9CXHN", "EVT-036-1GZRC", "EVT-037-2AJ9D", "EVT-038-RYVKS", "EVT-039-MU72R", "EVT-040-MC0N3", "EVT-041-OKE0G", "EVT-042-Z3JDJ", "EVT-043-JQMWP", "EVT-044-P87LW", "EVT-045-SIGXY", "EVT-046-SS0XH", "EVT-047-0LNNS", "EVT-048-FQEMK", "EVT-049-1K1EE", "EVT-050-LJM41", "EVT-051-QE62F", "EVT-052-LULZZ", "EVT-053-HW9KO", "EVT-054-858PC", "EVT-055-RSFOJ", "EVT-056-5CK41", "EVT-057-ZW6NF", "EVT-058-IA33W", "EVT-059-AJ58Z", "EVT-060-1P9CE", "EVT-061-BCG3J", "EVT-062-N6YAW", "EVT-063-QH9AH", "EVT-064-0LMY0", "EVT-065-N87HT", "EVT-066-BFAIV", "EVT-067-A0J83", "EVT-068-BT56E", "EVT-069-CSKWG", "EVT-070-5DXUP", "EVT-071-PCX44", "EVT-072-QC0AJ", "EVT-073-18TCD", "EVT-074-9XHXR", "EVT-075-2CA48", "EVT-076-9PSZG", "EVT-077-RUB2K", "EVT-078-54ZC1", "EVT-079-ASCUP", "EVT-080-XPWGL", "EVT-081-I3ARR", "EVT-082-E624Z", "EVT-083-BSV54", "EVT-084-M4J8T", "EVT-085-2FM13", "EVT-086-OM399", "EVT-087-VS58S", "EVT-088-2NJTP", "EVT-089-DC83E", "EVT-090-QDD6V", "EVT-091-UIGM6", "EVT-092-9U3SI", "EVT-093-FB5Z4", "EVT-094-552OP", "EVT-095-RAEI7", "EVT-096-0IP9X", "EVT-097-9OL59", "EVT-098-7CX21", "EVT-099-M1V3M", "EVT-100-6S7GB"]);
-const STORAGE_KEY='event_ticket_used_v1';
-function usedSet(){try{return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'))}catch{return new Set()}}
-function save(s){localStorage.setItem(STORAGE_KEY,JSON.stringify([...s]));update()}
-function update(){let s=usedSet();document.getElementById('used').textContent=s.size;document.getElementById('left').textContent=100-s.size}
-function show(ok,msg){let el=document.getElementById('result');el.style.display='block';el.className=ok?'ok':'bad';el.textContent=msg}
-function validate(raw){let code=(raw||'').trim();let s=usedSet();if(!validCodes.has(code)){show(false,'✕ ENTRADA NO VÁLIDA · Código inexistente');return}
-if(s.has(code)){show(false,'✕ ENTRADA YA UTILIZADA');return}
-s.add(code);save(s);show(true,'✓ ENTRADA VÁLIDA · Acceso autorizado')}
-document.getElementById('check').onclick=()=>{validate(document.getElementById('manual').value);document.getElementById('manual').value=''};
-let scanner=null, running=false;
-document.getElementById('start').onclick=async()=>{try{if(!scanner)scanner=new Html5Qrcode('reader');await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},txt=>{validate(txt);scanner.pause(true);setTimeout(()=>{if(running)scanner.resume()},1700)},()=>{});running=true;document.getElementById('start').style.display='none';document.getElementById('stop').style.display='block'}catch(e){show(false,'No se pudo abrir la cámara. Abre esta página con HTTPS y permite el acceso a la cámara.')}};
-document.getElementById('stop').onclick=async()=>{if(scanner&&running){await scanner.stop();running=false}document.getElementById('start').style.display='block';document.getElementById('stop').style.display='none'};
+const validCodes = new Set([
+"EVT-001-VHC9K","EVT-002-60KSC","EVT-003-RKH9P","EVT-004-0M7KB","EVT-005-LLTK8",
+"EVT-006-BW7V8","EVT-007-RTIXL","EVT-008-MQRZI","EVT-009-2D17C","EVT-010-6QOW3",
+"EVT-011-4ZMPI","EVT-012-AJ8RF","EVT-013-H6YEZ","EVT-014-I7BO6","EVT-015-B9BZR",
+"EVT-016-UAQG7","EVT-017-R5A3G","EVT-018-46W7N","EVT-019-PDCIX","EVT-020-PH749",
+"EVT-021-Q4H1D","EVT-022-QGR5V","EVT-023-YW3GT","EVT-024-2J5GW","EVT-025-BI64E",
+"EVT-026-A4SXX","EVT-027-TWG2O","EVT-028-GHY1E","EVT-029-4KNV8","EVT-030-0PVPH",
+"EVT-031-GPGJ2","EVT-032-O3XVJ","EVT-033-5QKO7","EVT-034-4H0ZC","EVT-035-9CXHN",
+"EVT-036-1GZRC","EVT-037-2AJ9D","EVT-038-RYVKS","EVT-039-MU72R","EVT-040-MC0N3",
+"EVT-041-OKE0G","EVT-042-Z3JDJ","EVT-043-JQMWP","EVT-044-P87LW","EVT-045-SIGXY",
+"EVT-046-SS0XH","EVT-047-0LNNS","EVT-048-FQEMK","EVT-049-1K1EE","EVT-050-LJM41",
+"EVT-051-QE62F","EVT-052-LULZZ","EVT-053-HW9KO","EVT-054-858PC","EVT-055-RSFOJ",
+"EVT-056-5CK41","EVT-057-ZW6NF","EVT-058-IA33W","EVT-059-AJ58Z","EVT-060-1P9CE",
+"EVT-061-BCG3J","EVT-062-N6YAW","EVT-063-QH9AH","EVT-064-0LMY0","EVT-065-N87HT",
+"EVT-066-BFAIV","EVT-067-A0J83","EVT-068-BT56E","EVT-069-CSKWG","EVT-070-5DXUP",
+"EVT-071-PCX44","EVT-072-QC0AJ","EVT-073-18TCD","EVT-074-9XHXR","EVT-075-2CA48",
+"EVT-076-9PSZG","EVT-077-RUB2K","EVT-078-54ZC1","EVT-079-ASCUP","EVT-080-XPWGL",
+"EVT-081-I3ARR","EVT-082-E624Z","EVT-083-BSV54","EVT-084-M4J8T","EVT-085-2FM13",
+"EVT-086-OM399","EVT-087-VS58S","EVT-088-2NJTP","EVT-089-DC83E","EVT-090-QDD6V",
+"EVT-091-UIGM6","EVT-092-9U3SI","EVT-093-FB5Z4","EVT-094-552OP","EVT-095-RAEI7",
+"EVT-096-0IP9X","EVT-097-9OL59","EVT-098-7CX21","EVT-099-M1V3M","EVT-100-6S7GB"
+]);
+
+const FUNCTION_URL =
+"https://cwqyzgpckrtkjgconrzv.supabase.co/functions/v1/validar-entrada";
+
+let busy = false;
+let scanner = null;
+let running = false;
+
+function show(ok, msg) {
+  const el = document.getElementById("result");
+  el.style.display = "block";
+  el.className = ok ? "ok" : "bad";
+  el.textContent = msg;
+}
+
+async function update() {
+  try {
+    const response = await fetch(FUNCTION_URL + "?stats=1");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.mensaje || "Error");
+
+    document.getElementById("used").textContent = data.used;
+    document.getElementById("left").textContent = data.left;
+  } catch (error) {
+    console.error("Error al actualizar contadores:", error);
+  }
+}
+
+async function validate(raw) {
+  if (busy) return;
+
+  busy = true;
+
+  try {
+    const code = (raw || "").trim();
+
+    if (!validCodes.has(code)) {
+      show(false, "✕ ENTRADA NO VÁLIDA · Código inexistente");
+      return;
+    }
+
+    const match = code.match(/^EVT-(\d{3})-/);
+
+    if (!match) {
+      show(false, "✕ FORMATO DE CÓDIGO INCORRECTO");
+      return;
+    }
+
+    const ticket = "entrada-" + match[1];
+
+    const response = await fetch(
+      FUNCTION_URL + "?ticket=" + encodeURIComponent(ticket)
+    );
+
+    const data = await response.json();
+
+    if (!response.ok && response.status !== 400) {
+      throw new Error(data.mensaje || "Error de conexión");
+    }
+
+    if (data.ok) {
+      show(true, "✓ ENTRADA VÁLIDA · Acceso autorizado");
+    } else {
+      show(false, "✕ " + data.mensaje);
+    }
+
+    await update();
+
+  } catch (error) {
+    console.error(error);
+    show(false, "Error de conexión. Intenta nuevamente.");
+  } finally {
+    setTimeout(() => {
+      busy = false;
+    }, 1500);
+  }
+}
+
+document.getElementById("check").onclick = () => {
+  const input = document.getElementById("manual");
+  const code = input.value;
+  input.value = "";
+  validate(code);
+};
+
+document.getElementById("manual").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    document.getElementById("check").click();
+  }
+});
+
+document.getElementById("start").onclick = async () => {
+  try {
+    if (!scanner) {
+      scanner = new Html5Qrcode("reader");
+    }
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      async text => {
+        if (busy) return;
+
+        scanner.pause(true);
+        await validate(text);
+
+        setTimeout(() => {
+          if (running) scanner.resume();
+        }, 1700);
+      },
+      () => {}
+    );
+
+    running = true;
+    document.getElementById("start").style.display = "none";
+    document.getElementById("stop").style.display = "block";
+
+  } catch (error) {
+    console.error(error);
+    show(false, "No se pudo abrir la cámara. Permite el acceso a la cámara.");
+  }
+};
+
+document.getElementById("stop").onclick = async () => {
+  if (scanner && running) {
+    await scanner.stop();
+    running = false;
+  }
+
+  document.getElementById("start").style.display = "block";
+  document.getElementById("stop").style.display = "none";
+};
+
 update();
-</script></body></html>
+setInterval(update, 5000);
+</script>
+
+</body>
+</html>
+```
